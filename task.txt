@@ -1,0 +1,132 @@
+PART B
+Self-RAG Agent — Independent Scenario [60 Marks] [CLO-2/ GA-4/P4]
+Background: What is Self-RAG?
+Standard RAG pipelines have two fundamental weaknesses. First, they always retrieve, even when the
+LLM already knows the answer or when retrieval adds noise. Second, they blindly trust whatever
+documents are retrieved, generating responses even from irrelevant context.
+Self-RAG (Self-Reflective Retrieval-Augmented Generation) addresses these issues by introducing
+reflection checkpoints into the pipeline. Instead of following a fixed retrieve-then-generate path, a Self-
+RAG agent makes adaptive decisions at each stage:
+1. Should I retrieve at all? Some queries (greetings, general knowledge) don’t need document retrieval.
+Forcing retrieval in such cases introduces noise and slows down the system.
+2. Is what I retrieved actually useful? After retrieval, the agent evaluates whether the documents are
+relevant. Irrelevant documents are discarded rather than being blindly fed to the generator.
+3. Is my generated answer faithful to the evidence? After generating a response, the agent checks
+whether it actually stuck to the facts. If the response contains hallucinated information, the agent self-
+corrects.
+Your task is to design and implement a complete Self-RAG pipeline using LangGraph.
+The Scenario
+You are constructing a University Course Advisory Agent for XYZ National University. Students
+interact with this agent to get answers about courses, prerequisites, credit hours, semester schedules,
+grading policies, fees, and faculty. You are provided with the university's official catalog documents (5
+PDF files). The agent must use Self-RAG to ensure it retrieves only when needed, never trusts irrelevant
+documents, and never hallucinates critical academic information..
+Provided Documents (in the data/ folder):
+1. CS_Department_Catalog.pdf : 12 Computer Science courses (undergraduate + graduate).
+2. EE_Department_Catalog.pdf: 8 Electrical Engineering courses.
+3. BBA_Department_Catalog.pdf: 7 Business Administration courses.
+4. University_Academic_Policies.pdf: Grading scales, GPA rules, attendance, fees, calendar,
+withdrawal policies, etc.
+5. Faculty_Directory.pdf : Names, departments, specializations, emails, and offices of all faculty.
+Do NOT create your own data: use the provided files as your knowledge base.
+Page 5 of 9
+AI407L Spring 2026 Final-Exam
+Requirements
+Your Self-RAG agent must satisfy all of the following requirements.
+1) Adaptive Retrieval: The agent decides whether a query needs retrieval from the knowledge base
+before searching. (10)
+• If the query is conversational, a greeting, or can be answered from general knowledge (e.g., "Hi
+there", "What does GPA stand for?"), the agent must NOT search the vector database. It should
+answer directly.
+• If the query is about specific university information (courses, prerequisites, policies, faculty,
+fees), the agent must retrieve from the knowledge base before answering.
+• The retrieval decision and its reasoning must be visible in the execution trace.
+2) Relevance Grading: After retrieval, the agent evaluates whether retrieved documents actually
+answer the user’s question. (10)
+• Each retrieved document must be individually assessed as relevant or irrelevant to the specific
+query.
+• Irrelevant documents must be discarded and not used for generation.
+• If all retrieved documents are irrelevant, the agent must not generate from them. Instead, it should
+fall back to web search to find the answer from an external source.
+3) Web Search Fallback: When the knowledge base fails, the agent falls back to web search for an
+answer. (5)
+• Use any search tool or API (Tavily, SerpAPI, DuckDuckGo, etc.).
+• The web search results should replace the irrelevant documents as the generation context.
+4) Hallucination Self-Check: After generating a response, the agent verifies the answer is grounded
+in the retrieved context. (10)
+• The agent must check whether the generated response contains claims that are NOT supported by
+the source documents or web results.
+• If a hallucination is detected, the agent must regenerate the response (retry), not simply pass it
+through.
+• There must be a maximum retry limit (e.g., 2–3 attempts). If the agent still fails after the retry
+limit, it should respond with a clear disclaimer that it could not verify the information.
+Page 6 of 9
+AI407L Spring 2026 Final-Exam
+Page 7 of 9
+5) Knowledge Base Setup: Ingest the provided documents and build a searchable vector knowledge
+base. (10)
+• Process all 5 provided PDF files.
+• Apply a chunking strategy that respects the structure of the documents (e.g., keep course
+descriptions together, don’t split a policy rule mid-sentence).
+• Add meaningful metadata to each chunk (e.g., department, document type, course level).
+• Index the chunks into a vector database (ChromaDB, FAISS, or Pinecone).
+6) LangGraph Implementation: The entire pipeline must be implemented as a LangGraph
+StateGraph. (5)
+• You must define appropriate state variables, nodes, and conditional edges.
+• All tools must use the @tool decorator with Pydantic validation and descriptive docstrings.
+• The graph must be compilable and runnable.
+Testing Requirements (10)
+You must demonstrate that your agent correctly handles all Self-RAG decision paths. Run at least 5 test
+cases that cover the following scenarios:
+# Scenario That Must Be Covered Example Query (use your own)
+1 A query where retrieval is NOT
+needed
+e.g., a greeting, or a question the LLM can answer from
+general knowledge
+2 A query where retrieval IS needed
+and the documents are relevant
+e.g., a question about a specific course’s prerequisites or
+credit hours
+3 A query where retrieval IS needed
+but the documents are irrelevant
+(triggering web search fallback)
+e.g., a question about something not covered in the
+catalog at all
+4 A query where the hallucination
+check fails and the agent
+regenerates
+e.g., engineer a scenario where the initial generation
+includes unsupported claims
+5 Your own creative test case Design any additional query that exercises your agent’s
+logic
+For each test case, document:
+AI407L Spring 2026 Final-Exam
+• The query you used.
+• The expected behavior (which path should the agent take and why).
+• The actual behavior (which path did the agent take — show the execution trace).
+• The agent’s final response.
+Traces can be console logs, structured JSON logs, or LangSmith traces. Save all results in
+evaluation_results.md.
+Deliverables (Part B)
+1. 2. 3. 4. self_rag_agent.py: Main entry point to run the agent interactively.
+graph.py: Your LangGraph StateGraph implementation with all nodes, edges, and routing logic.
+tools.py: Tool definitions with @tool decorators and Pydantic validation.
+evaluation_results.md: All 5+ test cases with queries, expected behavior, actual traces, and final
+responses.
+Assessment Rubric — Part B
+Criteria Marks Full Marks Requirements
+Knowledge Base 10 All 5 PDFs ingested; chunking respects document structure;
+metadata is meaningful; vector store works.
+Adaptive Retrieval 10 Agent correctly skips retrieval for general queries and
+retrieves for domain-specific ones.
+Relevance Grading 10 Documents are individually graded; irrelevant docs
+discarded; web fallback triggers when all docs fail.
+Hallucination Check 10 Self-check detects unsupported claims; retry mechanism
+works; retry limit enforced.
+LangGraph & Tools 5 Graph compiles and runs; tools have @tool decorators and
+Pydantic validation; code is clean.
+Web Search Fallback 5 Web search triggers correctly and results are used for
+generation.
+Testing & Traces 10 All 5 scenarios covered; traces clearly show decision flow;
+evaluation_results.md is thorough.
+Page 8 o
